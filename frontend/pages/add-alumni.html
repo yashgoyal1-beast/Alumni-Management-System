@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AlumniHub — Add Alumni</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="dashboard.html" class="navbar-brand">
+    <div class="navbar-brand-icon">🎓</div>
+    AlumniHub
+  </a>
+  <div class="navbar-right">
+    <span class="navbar-user" id="navUserName">👋 User</span>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-label">Menu</div>
+    <a href="dashboard.html" class="sidebar-link">
+      <span class="sidebar-icon">🏠</span> Dashboard
+    </a>
+    <a href="add-alumni.html" class="sidebar-link active">
+      <span class="sidebar-icon">➕</span> Add Alumni
+    </a>
+  </aside>
+
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h1>Add New Alumni</h1>
+        <p>Fill in the details to add a new alumni record</p>
+      </div>
+      <a href="dashboard.html" class="btn btn-secondary">← Back to Dashboard</a>
+    </div>
+
+    <div style="max-width:640px;">
+      <div class="card" id="formCard">
+
+        <div id="alertBox" class="alert hidden"></div>
+
+        <p class="section-divider-label">Required Information</p>
+
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="alumniName" class="form-control" placeholder="e.g. Priya Sharma" autofocus/>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Batch Year *</label>
+            <input type="text" id="alumniBatch" class="form-control" placeholder="e.g. 2022"/>
+          </div>
+          <div class="form-group">
+            <label>Company *</label>
+            <input type="text" id="alumniCompany" class="form-control" placeholder="e.g. Google"/>
+          </div>
+        </div>
+
+        <div class="section-divider">
+          <p class="section-divider-label">Optional Details</p>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Job Role</label>
+            <input type="text" id="alumniRole" class="form-control" placeholder="e.g. Software Engineer"/>
+          </div>
+          <div class="form-group">
+            <label>City</label>
+            <input type="text" id="alumniCity" class="form-control" placeholder="e.g. Bangalore"/>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="alumniEmail" class="form-control" placeholder="alumni@example.com"/>
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="text" id="alumniPhone" class="form-control" placeholder="+91 9876543210"/>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+          <button class="btn btn-primary" id="submitBtn" onclick="submitAlumni()" style="flex:1;padding:0.75rem;">
+            ✅ Add Alumni
+          </button>
+          <button class="btn btn-secondary" onclick="resetForm()">🔄 Reset</button>
+          <a href="dashboard.html" class="btn btn-secondary">Cancel</a>
+        </div>
+
+      </div>
+
+      <!-- Success card -->
+      <div id="successCard" class="card hidden" style="margin-top:1rem;text-align:center;padding:2.5rem;">
+        <div style="font-size:3rem;margin-bottom:0.75rem;">🎉</div>
+        <h3 style="color:#166534;margin-bottom:0.5rem;">Alumni Added Successfully!</h3>
+        <p style="color:#64748b;margin-bottom:1.5rem;" id="successMsg"></p>
+        <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="addAnother()">+ Add Another</button>
+          <a href="dashboard.html" class="btn btn-secondary">View Dashboard</a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth();
+  initNavbar();
+
+  async function submitAlumni() {
+    hideAlert('alertBox');
+    const name    = document.getElementById('alumniName').value.trim();
+    const batch   = document.getElementById('alumniBatch').value.trim();
+    const company = document.getElementById('alumniCompany').value.trim();
+    const role    = document.getElementById('alumniRole').value.trim();
+    const city    = document.getElementById('alumniCity').value.trim();
+    const email   = document.getElementById('alumniEmail').value.trim();
+    const phone   = document.getElementById('alumniPhone').value.trim();
+
+    if (!name)    { showAlert('alertBox', 'Full name is required.');  return; }
+    if (!batch)   { showAlert('alertBox', 'Batch year is required.'); return; }
+    if (!company) { showAlert('alertBox', 'Company is required.');    return; }
+
+    setLoading('submitBtn', true);
+    try {
+      await apiRequest('/alumni', 'POST', { name, batch, company, role, city, email, phone });
+      document.getElementById('formCard').classList.add('hidden');
+      document.getElementById('successCard').classList.remove('hidden');
+      document.getElementById('successMsg').textContent =
+        `${name} from batch ${batch} at ${company} has been added to the directory.`;
+    } catch (err) {
+      showAlert('alertBox', err.message);
+    } finally {
+      setLoading('submitBtn', false, '✅ Add Alumni');
+    }
+  }
+
+  function resetForm() {
+    ['alumniName','alumniBatch','alumniCompany','alumniRole','alumniCity','alumniEmail','alumniPhone']
+      .forEach(id => document.getElementById(id).value = '');
+    hideAlert('alertBox');
+    document.getElementById('alumniName').focus();
+  }
+
+  function addAnother() {
+    resetForm();
+    document.getElementById('formCard').classList.remove('hidden');
+    document.getElementById('successCard').classList.add('hidden');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') submitAlumni();
+  });
+</script>
+</body>
+</html>

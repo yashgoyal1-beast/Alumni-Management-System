@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AlumniHub — Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="dashboard.html" class="navbar-brand">
+    <div class="navbar-brand-icon">🎓</div>
+    AlumniHub
+  </a>
+  <div class="navbar-right">
+    <span class="navbar-user" id="navUserName">👋 User</span>
+    <a href="add-alumni.html" class="btn btn-primary btn-sm">+ Add Alumni</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="sidebar-label">Menu</div>
+    <a href="dashboard.html" class="sidebar-link active">
+      <span class="sidebar-icon">🏠</span> Dashboard
+    </a>
+    <a href="add-alumni.html" class="sidebar-link">
+      <span class="sidebar-icon">➕</span> Add Alumni
+    </a>
+    <div class="sidebar-label">Filter by Batch</div>
+    <div id="batchFilterList">
+      <button class="sidebar-link" onclick="filterByBatch('')">
+        <span class="sidebar-icon">📋</span> All Batches
+      </button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h1>Alumni Directory</h1>
+        <p>Manage and explore your alumni network</p>
+      </div>
+      <div style="display:flex;gap:0.75rem;align-items:center;">
+        <div class="view-toggle">
+          <button id="gridViewBtn" class="active" onclick="setView('grid')">⊞ Grid</button>
+          <button id="tableViewBtn" onclick="setView('table')">☰ Table</button>
+        </div>
+        <a href="add-alumni.html" class="btn btn-primary">+ Add Alumni</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon purple">🎓</div>
+        <div><div class="stat-number" id="statTotal">—</div><div class="stat-label">Total Alumni</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon blue">📅</div>
+        <div><div class="stat-number" id="statBatches">—</div><div class="stat-label">Batches</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">🏢</div>
+        <div><div class="stat-number" id="statCompanies">—</div><div class="stat-label">Companies</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber">🌆</div>
+        <div><div class="stat-number" id="statCities">—</div><div class="stat-label">Cities</div></div>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <input type="text" id="searchName"    class="form-control" placeholder="🔍 Search by name..."    oninput="liveFilter()"/>
+      <input type="text" id="searchBatch"   class="form-control" placeholder="📅 Filter by batch..."   oninput="liveFilter()" style="max-width:160px"/>
+      <input type="text" id="searchCompany" class="form-control" placeholder="🏢 Filter by company..." oninput="liveFilter()" style="max-width:180px"/>
+      <input type="text" id="searchCity"    class="form-control" placeholder="🌆 Filter by city..."    oninput="liveFilter()" style="max-width:150px"/>
+      <button class="btn btn-secondary btn-sm" onclick="clearFilters()">✕ Clear</button>
+    </div>
+
+    <div id="alertBox" class="alert hidden"></div>
+
+    <!-- Loading -->
+    <div id="loadingState" class="loading-state">
+      <div class="spinner spinner-primary spinner-lg"></div>
+      <p>Loading alumni...</p>
+    </div>
+
+    <!-- Empty -->
+    <div id="emptyState" class="empty-state hidden">
+      <div class="empty-icon">🎓</div>
+      <h3 id="emptyTitle">No alumni found</h3>
+      <p id="emptyMsg">Start by adding your first alumni record.</p>
+      <a href="add-alumni.html" class="btn btn-primary" id="emptyBtn">+ Add First Alumni</a>
+    </div>
+
+    <!-- Result count -->
+    <p id="resultCount" style="font-size:0.875rem;color:#64748b;margin-bottom:1rem;display:none;"></p>
+
+    <!-- Grid View -->
+    <div id="gridView" class="alumni-grid"></div>
+
+    <!-- Table View -->
+    <div id="tableView" class="table-card hidden">
+      <div class="table-header">
+        <h3>All Alumni</h3>
+        <span class="result-count" id="tableCount"></span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th><th>Batch</th><th>Company</th>
+              <th>Role</th><th>City</th><th>Added</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>✏️ Edit Alumni</h2>
+      <button class="modal-close" onclick="closeEdit()">✕</button>
+    </div>
+    <div id="editAlert" class="alert hidden"></div>
+    <input type="hidden" id="editId"/>
+    <div class="form-row-2">
+      <div class="form-group"><label>Full Name *</label><input type="text" id="editName" class="form-control"/></div>
+      <div class="form-group"><label>Batch Year *</label><input type="text" id="editBatch" class="form-control"/></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label>Company *</label><input type="text" id="editCompany" class="form-control"/></div>
+      <div class="form-group"><label>Role</label><input type="text" id="editRole" class="form-control"/></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label>Email</label><input type="email" id="editEmail" class="form-control"/></div>
+      <div class="form-group"><label>City</label><input type="text" id="editCity" class="form-control"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeEdit()">Cancel</button>
+      <button class="btn btn-primary" id="saveEditBtn" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/utils.js"></script>
+<script>
+  requireAuth();
+  initNavbar();
+
+  let allAlumni  = [];
+  let activeView = 'grid';
+
+  async function fetchAlumni() {
+    document.getElementById('loadingState').classList.remove('hidden');
+    document.getElementById('gridView').classList.add('hidden');
+    document.getElementById('tableView').classList.add('hidden');
+    document.getElementById('emptyState').classList.add('hidden');
+    document.getElementById('resultCount').style.display = 'none';
+    try {
+      const data = await apiRequest('/alumni');
+      allAlumni = data.alumni || [];
+      buildBatchSidebar();
+      renderAll();
+    } catch (err) {
+      showAlert('alertBox', err.message || 'Failed to load. Is the backend running?');
+      document.getElementById('loadingState').classList.add('hidden');
+    }
+  }
+
+  function buildBatchSidebar() {
+    const batches = [...new Set(allAlumni.map(a => a.batch))].sort();
+    const list = document.getElementById('batchFilterList');
+    list.innerHTML = `<button class="sidebar-link" onclick="filterByBatch('')"><span class="sidebar-icon">📋</span> All Batches</button>`;
+    batches.forEach(b => {
+      list.innerHTML += `<button class="sidebar-link" onclick="filterByBatch('${b}')"><span class="sidebar-icon">📅</span> Batch ${b}</button>`;
+    });
+  }
+
+  function filterByBatch(batch) {
+    document.getElementById('searchBatch').value = batch;
+    liveFilter();
+  }
+
+  function liveFilter() {
+    const name    = document.getElementById('searchName').value.toLowerCase();
+    const batch   = document.getElementById('searchBatch').value.toLowerCase();
+    const company = document.getElementById('searchCompany').value.toLowerCase();
+    const city    = document.getElementById('searchCity').value.toLowerCase();
+    const filtered = allAlumni.filter(a =>
+      (!name    || a.name.toLowerCase().includes(name))    &&
+      (!batch   || a.batch.toLowerCase().includes(batch))  &&
+      (!company || a.company.toLowerCase().includes(company)) &&
+      (!city    || (a.city||'').toLowerCase().includes(city))
+    );
+    renderAll(filtered);
+  }
+
+  function clearFilters() {
+    ['searchName','searchBatch','searchCompany','searchCity'].forEach(id => document.getElementById(id).value = '');
+    renderAll();
+  }
+
+  function updateStats(list) {
+    document.getElementById('statTotal').textContent     = list.length;
+    document.getElementById('statBatches').textContent   = new Set(list.map(a => a.batch)).size;
+    document.getElementById('statCompanies').textContent = new Set(list.map(a => a.company)).size;
+    document.getElementById('statCities').textContent    = new Set(list.map(a => a.city).filter(Boolean)).size;
+  }
+
+  function renderAll(list = allAlumni) {
+    document.getElementById('loadingState').classList.add('hidden');
+    updateStats(list);
+
+    const rc = document.getElementById('resultCount');
+    rc.textContent = `Showing ${list.length} result${list.length !== 1 ? 's' : ''}`;
+    rc.style.display = 'block';
+
+    if (list.length === 0) {
+      document.getElementById('gridView').classList.add('hidden');
+      document.getElementById('tableView').classList.add('hidden');
+      document.getElementById('emptyState').classList.remove('hidden');
+      const searching = ['searchName','searchBatch','searchCompany','searchCity'].some(id => document.getElementById(id).value);
+      document.getElementById('emptyTitle').textContent = searching ? 'No alumni match your search' : 'No alumni yet';
+      document.getElementById('emptyMsg').textContent   = searching ? 'Try different search terms.' : 'Click + Add Alumni to get started.';
+      document.getElementById('emptyBtn').style.display = searching ? 'none' : 'inline-flex';
+      return;
+    }
+
+    document.getElementById('emptyState').classList.add('hidden');
+    document.getElementById('tableCount').textContent = `${list.length} alumni`;
+
+    renderGrid(list);
+    renderTable(list);
+
+    document.getElementById('gridView').classList.toggle('hidden',  activeView !== 'grid');
+    document.getElementById('tableView').classList.toggle('hidden', activeView !== 'table');
+  }
+
+  function renderGrid(list) {
+    document.getElementById('gridView').innerHTML = list.map(a => `
+      <div class="alumni-card">
+        <div class="alumni-card-top">
+          <div class="alumni-card-info">
+            <div class="alumni-card-avatar">${getInitials(a.name)}</div>
+            <div>
+              <div class="alumni-card-name">${a.name}</div>
+              <div class="alumni-card-email">${a.email || a.city || '—'}</div>
+            </div>
+          </div>
+          <div class="action-btns">
+            <button class="btn btn-success btn-sm btn-icon" onclick='openEdit(${JSON.stringify(a).replace(/'/g,"&#39;")})' title="Edit">✏️</button>
+            <button class="btn btn-danger  btn-sm btn-icon" onclick="deleteAlumni('${a._id}', this)" title="Delete">🗑️</button>
+          </div>
+        </div>
+        <div class="alumni-card-badges">
+          <span class="badge badge-purple">📅 ${a.batch}</span>
+          <span class="badge badge-green">🏢 ${a.company}</span>
+          ${a.role ? `<span class="badge badge-blue">💼 ${a.role}</span>` : ''}
+          ${a.city ? `<span class="badge badge-amber">🌆 ${a.city}</span>` : ''}
+        </div>
+      </div>`).join('');
+  }
+
+  function renderTable(list) {
+    document.getElementById('tableBody').innerHTML = list.map(a => `
+      <tr>
+        <td>
+          <div class="alumni-name-cell">
+            <div class="alumni-avatar">${getInitials(a.name)}</div>
+            <div><div class="alumni-full-name">${a.name}</div><div class="alumni-sub">${a.email || ''}</div></div>
+          </div>
+        </td>
+        <td><span class="badge badge-purple">📅 ${a.batch}</span></td>
+        <td>${a.company}</td>
+        <td>${a.role || '—'}</td>
+        <td>${a.city || '—'}</td>
+        <td>${formatDate(a.createdAt)}</td>
+        <td>
+          <div class="action-btns">
+            <button class="btn btn-success btn-sm" onclick='openEdit(${JSON.stringify(a).replace(/'/g,"&#39;")})'>✏️</button>
+            <button class="btn btn-danger  btn-sm" onclick="deleteAlumni('${a._id}', this)">🗑️</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  function setView(view) {
+    activeView = view;
+    document.getElementById('gridViewBtn').classList.toggle('active',  view === 'grid');
+    document.getElementById('tableViewBtn').classList.toggle('active', view === 'table');
+    liveFilter();
+  }
+
+  async function deleteAlumni(id, btn) {
+    if (!confirm('Delete this alumni record?')) return;
+    const orig = btn.innerHTML;
+    btn.disabled = true; btn.textContent = '...';
+    try {
+      await apiRequest(`/alumni/${id}`, 'DELETE');
+      allAlumni = allAlumni.filter(a => a._id !== id);
+      buildBatchSidebar();
+      liveFilter();
+    } catch (err) {
+      alert('Delete failed: ' + err.message);
+      btn.disabled = false; btn.innerHTML = orig;
+    }
+  }
+
+  function openEdit(a) {
+    document.getElementById('editId').value      = a._id;
+    document.getElementById('editName').value    = a.name;
+    document.getElementById('editBatch').value   = a.batch;
+    document.getElementById('editCompany').value = a.company;
+    document.getElementById('editRole').value    = a.role  || '';
+    document.getElementById('editEmail').value   = a.email || '';
+    document.getElementById('editCity').value    = a.city  || '';
+    hideAlert('editAlert');
+    document.getElementById('editModal').classList.remove('hidden');
+  }
+
+  function closeEdit() { document.getElementById('editModal').classList.add('hidden'); }
+
+  async function saveEdit() {
+    hideAlert('editAlert');
+    const id      = document.getElementById('editId').value;
+    const name    = document.getElementById('editName').value.trim();
+    const batch   = document.getElementById('editBatch').value.trim();
+    const company = document.getElementById('editCompany').value.trim();
+    if (!name || !batch || !company) { showAlert('editAlert', 'Name, batch and company are required.'); return; }
+    setLoading('saveEditBtn', true);
+    try {
+      const data = await apiRequest(`/alumni/${id}`, 'PUT', {
+        name, batch, company,
+        role:  document.getElementById('editRole').value.trim(),
+        email: document.getElementById('editEmail').value.trim(),
+        city:  document.getElementById('editCity').value.trim(),
+      });
+      const idx = allAlumni.findIndex(a => a._id === id);
+      if (idx !== -1) allAlumni[idx] = data.alumni;
+      buildBatchSidebar();
+      liveFilter();
+      closeEdit();
+    } catch (err) {
+      showAlert('editAlert', err.message);
+    } finally {
+      setLoading('saveEditBtn', false, 'Save Changes');
+    }
+  }
+
+  document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeEdit();
+  });
+
+  fetchAlumni();
+</script>
+</body>
+</html>
